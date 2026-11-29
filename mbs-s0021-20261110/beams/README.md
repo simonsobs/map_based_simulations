@@ -35,7 +35,11 @@ the tail is replaced by a Gaussian with the measured FWHM, matched at `lmax`:
 B(ell) = B(lmax) * exp(-0.5 * (ell (ell + 1) - lmax (lmax + 1)) sigma^2)
 ```
 
-with `sigma = FWHM / (60 * 2.355)` in radians.
+with `sigma = FWHM / (60 * sqrt(8 ln 2))` in radians (2.35482, the exact Gaussian
+FWHM constant; the 2.355 shortcut is 0.3 percent off in the far tail).
+
+The converter applies this tail itself, so a rerun from the npz product
+reproduces the committed tables. `test_convert_beams.py` checks exactly that.
 
 ## Plots
 
@@ -54,8 +58,15 @@ save on Tiger3.
 
 ```bash
 python validate_beams.py
+python test_convert_beams.py
 ```
 
 Reads the instrument model and every beam table with astropy, the exact call
-mapsims makes, and checks normalization, monotonicity and the amplitude
-convention against `hp.smoothing`.
+mapsims makes, and checks normalization, monotonicity, the Gaussian tail and the
+amplitude convention against `hp.smoothing`.
+
+`test_convert_beams.py` rebuilds synthetic per-wafer npz inputs from the
+committed tables, with the oscillating artifact floor beyond `lmax` that the real
+product has, runs the converter on them and checks that it returns the committed
+tables. This keeps the product reproducible from the repository without access to
+Tiger3.
