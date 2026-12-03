@@ -70,3 +70,42 @@ committed tables, with the oscillating artifact floor beyond `lmax` that the rea
 product has, runs the converter on them and checks that it returns the committed
 tables. This keeps the product reproducible from the repository without access to
 Tiger3.
+
+## LAT beams
+
+`convert_lat_beams_to_mbs.py` produces `beam_lat_{array}_{band}.tbl`, one per
+LAT tube slot and band, from the SO `20260825` instantaneous product
+(`profiles_v1r4`), for the four measured bands f090, f150, f220 and f280
+(24 tables, ell 0 to 20000).
+
+Source (NERSC CFS copy of the product):
+`/global/cfs/cdirs/sobs/lat-iso/beams/instantaneous/20260825/profiles_v1r4/data/mainsrc+tube_slot+band`.
+Per tube slot and band there is a `model_window` text file (ell, bl, then the
+profile eigenmodes) and a `model_profile` text file (r in arcsec, profile).
+The window is the healpy `beam2bl` transform of the radial model, so `bl(0)`
+is the beam solid angle (checked against `2 pi` times the integral of the
+radial profile); the tables hold `B(ell) = bl / bl(0)`, normalized at
+`ell = 0`.
+
+Tail. The model window is only physical while it decreases and stays
+positive: f090 turns over and goes negative around ell 11500 and f150 around
+15900. As for the SAT beams, the tail beyond the last positive ell is
+replaced by a Gaussian with the measured core FWHM, matched in value at lmax
+(`B(ell) = B(lmax) exp(-0.5 (ell (ell + 1) - lmax (lmax + 1)) sigma^2)`,
+`sigma = FWHM / (60 sqrt(8 ln 2))`). f220 and f280 stay positive and
+decreasing to ell 20000 and keep the model window over the whole range.
+
+Epoch. The ISO epoch `1756699200_1767243600` exists for c1, i1, i3, i4, i5
+and i6 only, so i2, o1 to o5 fall back to the later epoch starting
+`1777213800`. `--compare-epochs` writes the difference between the two
+epochs where both exist; it reaches 14 percent in the window at ell 1000 for
+i3 f090 and about 2 percent in the FWHM.
+
+Bands. The o6 f030 and f040 windows are anomalous (f030 rises above one at
+small radii, the f040 window is short) and are excluded; those bands keep the
+nominal Gaussian beams.
+
+Open points before these tables can replace the Gaussian LAT beams: the
+product has not been confirmed to be transfer function corrected, the epoch
+mixing is unresolved, and the tube slot to instrument model wafer mapping is
+open. See simonsobs/map_based_simulations#77 "[mbs-0021] LAT beams".
